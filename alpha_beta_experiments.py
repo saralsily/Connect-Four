@@ -1,5 +1,14 @@
 
-from temp_game import *
+
+from board import (
+    YELLOW,
+    RED,
+    create_board,
+    apply_move,
+    game_result,
+    display_board
+)
+
 from alpha_beta import get_best_move
 
 import time
@@ -36,9 +45,9 @@ def play_game(yellow_depth, red_depth):
     print(f"Red Depth: {red_depth}")
     print(f"============================{RESET}")
 
-    print_board(board)
+    display_board(board)
 
-    while not is_terminal(board):
+    while game_result(board) == "ongoing":
 
         depth = yellow_depth if player == YELLOW else red_depth
 
@@ -52,6 +61,7 @@ def play_game(yellow_depth, red_depth):
         )
 
         try:
+
             column, score, stats = get_best_move(
                 board,
                 depth,
@@ -61,6 +71,7 @@ def play_game(yellow_depth, red_depth):
             )
 
         except TimeoutError:
+
             winner = "Timeout"
             print(f"{RED_COLOR}Time limit reached!{RESET}")
             break
@@ -69,7 +80,7 @@ def play_game(yellow_depth, red_depth):
             winner = "Timeout"
             break
 
-        board = drop_piece(board, column, player)
+        board = apply_move(board, column, player)
 
         moves_count += 1
         player_moves[player] += 1
@@ -82,10 +93,20 @@ def play_game(yellow_depth, red_depth):
         print(f"Score: {score}")
         print(f"Move Time: {stats['execution_time']:.4f}s")
 
-        print_board(board)
+        display_board(board)
 
-        if check_win(board, player):
-            winner = name
+        result = game_result(board)
+
+        if result == "yellow_win":
+            winner = "Yellow"
+            break
+
+        elif result == "red_win":
+            winner = "Red"
+            break
+
+        elif result == "draw":
+            winner = "Draw"
             break
 
         player = RED if player == YELLOW else YELLOW
@@ -141,24 +162,31 @@ matches = [
 ]
 
 
-with open("alpha_beta_matches.csv", "w", newline="") as file:
+if __name__ == "__main__":
 
-    writer = None
+    with open(
+        "alpha_beta_matches.csv",
+        "w",
+        newline=""
+    ) as file:
 
-    for yellow_depth, red_depth in matches:
+        writer = None
 
-        result = play_game(yellow_depth, red_depth)
+        for yellow_depth, red_depth in matches:
 
-        if writer is None:
-            writer = csv.DictWriter(
-                file,
-                fieldnames=result.keys()
-            )
-            writer.writeheader()
+            result = play_game(yellow_depth, red_depth)
 
-        writer.writerow(result)
-        file.flush()
+            if writer is None:
 
+                writer = csv.DictWriter(
+                    file,
+                    fieldnames=result.keys()
+                )
 
-print(f"\n{GREEN}All experiments completed!{RESET}")
-print("Results saved to alpha_beta_matches.csv")
+                writer.writeheader()
+
+            writer.writerow(result)
+            file.flush()
+
+    print(f"\n{GREEN}All experiments completed!{RESET}")
+    print("Results saved to alpha_beta_matches.csv")

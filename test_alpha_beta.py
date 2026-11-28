@@ -1,172 +1,198 @@
 
 
-from temp_game import (
+
+from board import (
+    EMPTY,
     YELLOW,
     RED,
-    get_valid_moves,
-    drop_piece,
-    check_win
+    create_board,
+    legal_moves,
+    apply_move,
+    game_result,
+    display_board
 )
 
-from evaluation import evaluate_board
+from evaluation import evaluate_window, evaluate_board
+from alpha_beta import get_best_move
 
-import math
 import time
 
 
-WIN_SCORE = 10000000
+GREEN = "\033[92m"
+RED_COLOR = "\033[91m"
+CYAN = "\033[96m"
+RESET = "\033[0m"
 
 
-def alpha_beta(board, depth, alpha, beta,
-               maximizing_player, stats=None):
+def print_result(passed):
 
-    # Check the game time limit
-    if stats is not None and stats.get("deadline") is not None:
-        if time.perf_counter() >= stats["deadline"]:
-            raise TimeoutError("Game time limit reached")
-
-    # Count visited nodes
-    if stats is not None:
-        stats["nodes_visited"] += 1
-
-    valid_moves = get_valid_moves(board)
-
-    # Terminal conditions
-    if check_win(board, YELLOW):
-        return None, WIN_SCORE + depth
-
-    if check_win(board, RED):
-        return None, -WIN_SCORE - depth
-
-    if not valid_moves:
-        return None, 0
-
-    # Depth-limited search
-    if depth == 0:
-        return None, evaluate_board(board)
-
-    # Search center columns first
-    valid_moves.sort(key=lambda col: abs(col - 3))
-
-    # MAX player (Yellow)
-    if maximizing_player:
-
-        best_score = -math.inf
-        best_col = valid_moves[0]
-
-        for index, col in enumerate(valid_moves):
-
-            new_board = drop_piece(board, col, YELLOW)
-
-            _, score = alpha_beta(
-                new_board,
-                depth - 1,
-                alpha,
-                beta,
-                False,
-                stats
-            )
-
-            if score > best_score:
-                best_score = score
-                best_col = col
-
-            alpha = max(alpha, best_score)
-
-            # Alpha-Beta pruning
-            if alpha >= beta:
-
-                if stats is not None:
-
-                    remaining = len(valid_moves) - index - 1
-
-                    if remaining > 0:
-                        stats["pruning_events"] += 1
-                        stats["skipped_moves"] += remaining
-
-                break
-
-        return best_col, best_score
-
-    # MIN player (Red)
+    if passed:
+        print(f"{GREEN}PASS{RESET}")
     else:
-
-        best_score = math.inf
-        best_col = valid_moves[0]
-
-        for index, col in enumerate(valid_moves):
-
-            new_board = drop_piece(board, col, RED)
-
-            _, score = alpha_beta(
-                new_board,
-                depth - 1,
-                alpha,
-                beta,
-                True,
-                stats
-            )
-
-            if score < best_score:
-                best_score = score
-                best_col = col
-
-            beta = min(beta, best_score)
-
-            # Alpha-Beta pruning
-            if alpha >= beta:
-
-                if stats is not None:
-
-                    remaining = len(valid_moves) - index - 1
-
-                    if remaining > 0:
-                        stats["pruning_events"] += 1
-                        stats["skipped_moves"] += remaining
-
-                break
-
-        return best_col, best_score
+        print(f"{RED_COLOR}FAIL{RESET}")
 
 
-def get_best_move(board, depth, player,
-                  return_stats=False, deadline=None):
+# =====================================
+# Test 1: Game Engine Integration
+# =====================================
 
-    # Validate inputs
-    if depth < 1:
-        raise ValueError("Depth must be at least 1")
+print(f"\n{CYAN}=== Game Engine Test ==={RESET}")
 
-    if player not in (YELLOW, RED):
-        raise ValueError("Invalid player")
+board = create_board()
 
-    # Initialize performance statistics
-    stats = {
-        "nodes_visited": 0,
-        "pruning_events": 0,
-        "skipped_moves": 0,
-        "deadline": deadline
-    }
+board = apply_move(board, 3, YELLOW)
+board = apply_move(board, 3, RED)
+board = apply_move(board, 4, YELLOW)
 
-    # Start measuring execution time
-    start = time.perf_counter()
+display_board(board)
 
-    column, score = alpha_beta(
-        board,
+print("Legal moves:", legal_moves(board))
+print("Game result:", game_result(board))
+
+print_result(
+    game_result(board) == "ongoing"
+    and len(legal_moves(board)) == 7
+)
+
+
+# =====================================
+# Test 2: Evaluation Function
+# =====================================
+
+print(f"\n{CYAN}=== Evaluation Tests ==={RESET}")
+
+windows = [
+    ([1, 1, 1, 0], 100),
+    ([1, 1, 0, 0], 10),
+    ([2, 2, 2, 0], -100),
+    ([2, 2, 0, 0], -10),
+    ([1, 2, 1, 0], 0),
+    ([1, 1, 1, 1], 1000000),
+    ([2, 2, 2, 2], -1000000)
+]
+
+for window, expected in windows:
+
+    actual = evaluate_window(window)
+
+    print("\nWindow:", window)
+    print("Expected:", expected)
+    print("Actual:", actual)
+
+    print_result(actual == expected)
+
+
+print("\nEmpty board evaluation:")
+
+score = evaluate_board(create_board())
+
+print("Score:", score)
+print_result(score == 0)
+
+
+# =====================================
+# Test 3: Alpha-Beta Algorithm
+# =====================================
+
+def test_ai(name, test_board, player, depth, expected):
+
+    print(f"\n{CYAN}=== {name} ==={RESET}")
+
+    display_board(test_board)
+
+    column, score, stats = get_best_move(
+        test_board,
         depth,
-        -math.inf,
-        math.inf,
-        player == YELLOW,
-        stats
+        player,
+        return_stats=True
     )
 
-    # Calculate execution time
-    stats["execution_time"] = time.perf_counter() - start
+    print("Expected column:", expected + 1)
+    print("Selected column:", column + 1)
+    print("Score:", score)
+    print("Nodes visited:", stats["nodes_visited"])
+    print("Pruning events:", stats["pruning_events"])
+    print("Skipped moves:", stats["skipped_moves"])
+    print(f"Execution time: {stats['execution_time']:.6f}s")
 
-    # Remove internal deadline from results
-    stats.pop("deadline", None)
+    print_result(column == expected)
 
-    # Return results with statistics if requested
-    if return_stats:
-        return column, score, stats
 
-    return column, score
+# Test Yellow Winning Move
+
+board1 = create_board()
+
+for col in [0, 1, 2]:
+    board1 = apply_move(board1, col, YELLOW)
+
+test_ai(
+    "Yellow Winning Move",
+    board1,
+    YELLOW,
+    2,
+    3
+)
+
+
+# Test Yellow Blocking Red
+
+board2 = create_board()
+
+for col in [0, 1, 2]:
+    board2 = apply_move(board2, col, RED)
+
+test_ai(
+    "Yellow Blocking Red",
+    board2,
+    YELLOW,
+    2,
+    3
+)
+
+
+# Test Red Winning Move
+
+board3 = create_board()
+
+for col in [0, 1, 2]:
+    board3 = apply_move(board3, col, RED)
+
+test_ai(
+    "Red Winning Move",
+    board3,
+    RED,
+    2,
+    3
+)
+
+
+# Test Red Blocking Yellow
+
+board4 = create_board()
+
+for col in [0, 1, 2]:
+    board4 = apply_move(board4, col, YELLOW)
+
+test_ai(
+    "Red Blocking Yellow",
+    board4,
+    RED,
+    2,
+    3
+)
+
+
+# =====================================
+# Test 4: Board Immutability
+# =====================================
+
+print(f"\n{CYAN}=== Board Immutability Test ==={RESET}")
+
+original_board = create_board()
+
+get_best_move(original_board, 2, YELLOW)
+
+print_result(original_board == create_board())
+
+
+print(f"\n{CYAN}=== Testing Completed ==={RESET}")

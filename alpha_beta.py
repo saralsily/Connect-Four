@@ -1,10 +1,12 @@
 
-from temp_game import (
+
+
+from board import (
     YELLOW,
     RED,
-    get_valid_moves,
-    drop_piece,
-    check_win
+    legal_moves,
+    apply_move,
+    game_result
 )
 
 from evaluation import evaluate_board
@@ -28,21 +30,24 @@ def alpha_beta(board, depth, alpha, beta,
     if stats is not None:
         stats["nodes_visited"] += 1
 
-    valid_moves = get_valid_moves(board)
+    # Check the game result
+    result = game_result(board)
 
-    # Terminal conditions
-    if check_win(board, YELLOW):
+    if result == "yellow_win":
         return None, WIN_SCORE + depth
 
-    if check_win(board, RED):
+    if result == "red_win":
         return None, -WIN_SCORE - depth
 
-    if not valid_moves:
+    if result == "draw":
         return None, 0
 
     # Depth-limited search
     if depth == 0:
         return None, evaluate_board(board)
+
+    # Get legal moves
+    valid_moves = legal_moves(board)
 
     # Search center columns first
     valid_moves.sort(key=lambda col: abs(col - 3))
@@ -55,7 +60,7 @@ def alpha_beta(board, depth, alpha, beta,
 
         for index, col in enumerate(valid_moves):
 
-            new_board = drop_piece(board, col, YELLOW)
+            new_board = apply_move(board, col, YELLOW)
 
             _, score = alpha_beta(
                 new_board,
@@ -95,7 +100,7 @@ def alpha_beta(board, depth, alpha, beta,
 
         for index, col in enumerate(valid_moves):
 
-            new_board = drop_piece(board, col, RED)
+            new_board = apply_move(board, col, RED)
 
             _, score = alpha_beta(
                 new_board,
@@ -161,7 +166,7 @@ def get_best_move(board, depth, player,
     # Calculate execution time
     stats["execution_time"] = time.perf_counter() - start
 
-    # Remove internal deadline from results
+    # Remove internal deadline
     stats.pop("deadline", None)
 
     # Return results with statistics if requested
