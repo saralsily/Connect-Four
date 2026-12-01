@@ -31,3 +31,53 @@ print(game_result(board))  # ongoing
 ```
 
 During a game, use `board = apply_move(...)` to continue from the updated board. When the AI is trying a possible move, save the result in a separate variable such as `next_board`. That way it can try another move from the same starting position.
+
+
+## How to Run the Game
+
+The project is implemented in Python 3.
+
+To start the game, run:
+
+    python main.py
+
+The available game modes are:
+
+- Human vs Alpha-Beta
+- Human vs MCTS
+- Alpha-Beta vs Alpha-Beta
+- MCTS vs MCTS
+- Alpha-Beta vs MCTS
+- MCTS vs Alpha-Beta
+
+## AI Configurations
+
+- Alpha-Beta depths: 2, 6, and 10.
+- MCTS simulations: 100, 1000, and 2000.
+
+## Final Experiment
+
+To run the final experiment:
+
+    python experiment_final.py
+
+The experiment compares Alpha-Beta at depth 10
+against MCTS with 2000 simulations.
+
+Two matches are played with swapped colors.
+Each match has a time limit of 30 minutes.
+
+The results are saved in:
+
+    results/final_results.csv
+
+## Project Files
+
+- board.py: Game engine.
+- evaluation.py: Heuristic evaluation function.
+- alpha_beta.py: Alpha-Beta algorithm.
+- mcts.py: Monte Carlo Tree Search algorithm.
+- game_runner.py: Game and match management.
+- main.py: Main menu.
+- experiment_final.py: Final experiment.
+- results/: Experimental results.

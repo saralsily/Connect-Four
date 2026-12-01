@@ -1,0 +1,3 @@
+match,yellow_agent,red_agent,yellow_setting,red_setting,result,winner,moves,game_time,seed,notes
+1,Alpha-Beta,MCTS,10,2000,yellow_win,Alpha-Beta,21,90.1291,43,Completed successfully
+2,MCTS,Alpha-Beta,2000,10,red_win,Alpha-Beta,22,148.8214,44,Completed successfully
