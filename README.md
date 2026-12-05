@@ -81,3 +81,46 @@ The results are saved in:
 - main.py: Main menu.
 - experiment_final.py: Final experiment.
 - results/: Experimental results.
+## Heuristic Evaluation
+
+Our Alpha-Beta agent uses a **Gravity-Aware Pattern-Based Heuristic with Center Control**.
+
+The evaluation function combines three strategies:
+
+- **Pattern-Based Evaluation:** Evaluates horizontal, vertical, and diagonal windows of four cells.
+- **Center Control:** Encourages control of the center column to increase potential winning combinations.
+- **Gravity Awareness:** Distinguishes immediately playable winning positions from unsupported positions.
+
+### Evaluation Weights
+
+| Feature | Yellow | Red |
+|---|---:|---:|
+| Four pieces in a window | +1000000 | -1000000 |
+| Three pieces and one empty cell | +100 | -100 |
+| Two pieces and two empty cells | +10 | -10 |
+| Center column piece | +3 | -3 |
+| Immediately playable winning position | +500 | -500 |
+
+### Gravity Awareness Enhancement
+
+Unlike basic pattern-based evaluation, our heuristic considers the gravity constraint of Connect Four. An empty cell is playable if it is located in the bottom row or has an occupied cell directly beneath it.
+
+Each distinct playable winning position receives an additional weight of 500. This helps the agent prioritize immediate threats over unsupported potential threats. The weight was selected manually as a design parameter.
+
+### Testing
+
+The implementation passed all 21 functional tests:
+
+- 14 original Alpha-Beta and game engine tests.
+- 7 additional gravity-awareness tests.
+
+To run the tests:
+
+    python test_alpha_beta.py
+    python test_gravity.py
+
+### Experimental Findings
+
+Alpha-Beta at depth 10 won all four matches against the lower search depths. It also won both final matches against MCTS with 2000 simulations.
+
+All final matches were completed within the 30-minute time limit.
